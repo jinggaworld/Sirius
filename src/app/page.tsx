@@ -1,5 +1,7 @@
 import { ConnectWallet } from "@/components/wallet/ConnectWallet";
 import { SmartAccountDashboard } from "@/components/smart-account/SmartAccountDashboard";
+import { PermissionGrant } from "@/components/delegation/PermissionGrant";
+import { PermissionStatus } from "@/components/delegation/PermissionStatus";
 
 export default function Home() {
   return (
@@ -21,6 +23,8 @@ export default function Home() {
         <aside className="hidden w-72 shrink-0 space-y-4 lg:block">
           <ConnectWallet />
           <SmartAccountDashboard />
+          <PermissionGrant />
+          <PermissionStatus />
         </aside>
 
         {/* Chat area placeholder */}
@@ -60,9 +64,7 @@ export default function Home() {
       {/* Bottom wallet bar for mobile */}
       <div className="border-t bg-white p-3 lg:hidden dark:bg-black">
         <div className="flex gap-2">
-          <div className="flex-1">
-            <ConnectWallet />
-          </div>
+          <ConnectWallet />
         </div>
       </div>
     </div>
