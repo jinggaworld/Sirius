@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
+import { checkRateLimit, getRateLimitKey } from "@/lib/security/rate-limiter";
+import { sanitizeUserInput } from "@/lib/security/input-sanitizer";
 
 /**
  * POST /api/x402/proxy
@@ -6,24 +8,41 @@ import { NextRequest, NextResponse } from "next/server";
  * Lightweight server-side proxy that forwards requests to an external
  * API with the server-held API key.
  *
- * Delegation validation & budget deduction happen **client-side**
- * before calling this endpoint (see `src/lib/agent/handlers/booking.ts`).
- * The server only acts as a key-gate so the secret API key is never
- * exposed to the browser.
+ * Includes rate limiting and input sanitization. Delegation validation
+ * & budget deduction happen **client-side** before calling this endpoint.
  */
 export async function POST(request: NextRequest) {
   try {
+    // Rate limit: 30 requests/min per IP
+    const rateKey = getRateLimitKey(request, "x402-proxy");
+    const rateResult = checkRateLimit(rateKey, { maxRequests: 30, windowMs: 60_000 });
+    if (!rateResult.allowed) {
+      return NextResponse.json(
+        { error: "Too many requests. Please slow down." },
+        { status: 429 },
+      );
+    }
+
     const body: {
       apiEndpoint: string;
       apiParams: Record<string, unknown>;
     } = await request.json();
 
-    const { apiEndpoint, apiParams } = body;
+    const apiEndpoint = sanitizeUserInput(body.apiEndpoint ?? "", 500);
+    const apiParams = body.apiParams ?? {};
 
     if (!apiEndpoint) {
       return NextResponse.json(
         { error: "Missing apiEndpoint" },
-        { status: 400 }
+        { status: 400 },
+      );
+    }
+
+    // Only allow HTTPS URLs
+    if (!apiEndpoint.startsWith("https://")) {
+      return NextResponse.json(
+        { error: "Only HTTPS endpoints are allowed" },
+        { status: 400 },
       );
     }
 

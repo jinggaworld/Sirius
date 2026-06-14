@@ -2,6 +2,7 @@ import { relayer } from "@/lib/oneshot/relayer";
 import { getActivePermission, updateRemainingBudget } from "@/lib/delegation/storage";
 import { verifyBooking } from "@/lib/venice/booking-verifier";
 import { bookingTracker } from "@/lib/agent/booking-tracker";
+import { encodeBookingCalldata } from "@/lib/abi/booking-encoder";
 import type { ActionTracker } from "../actions";
 import type { AgentAction } from "../actions";
 import type { ParsingResult } from "@/lib/ollama/pipeline";
@@ -72,7 +73,7 @@ export async function handleHotelBooking(
       permission.delegationManager,
       "0x0000000000000000000000000000000000000000", // hotel contract (placeholder)
       checkIn,
-      checkOut
+      checkOut,
     );
 
     const txIdentifier = await relayer.sendTransaction({
@@ -126,26 +127,4 @@ export async function handleHotelBooking(
   }
 }
 
-/**
- * ABI-encode bookWithDelegation(address,address,uint256,uint256).
- * Function selector: keccak256("bookWithDelegation(address,address,uint256,uint256)")
- */
-function encodeBookingCalldata(
-  user: string,
-  hotel: string,
-  checkIn: number,
-  checkOut: number
-): `0x${string}` {
-  const selector = "0x9b3b76cc";
-  const padAddress = (addr: string) =>
-    "000000000000000000000000" + addr.replace("0x", "").toLowerCase();
-  const padUint = (val: number) => val.toString(16).padStart(64, "0");
 
-  return (
-    selector +
-    padAddress(user) +
-    padAddress(hotel) +
-    padUint(checkIn) +
-    padUint(checkOut)
-  ) as `0x${string}`;
-}

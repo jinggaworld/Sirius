@@ -207,6 +207,13 @@ export class SiriusAgent {
     };
   }
 
+  /** Clear the agent's conversation memory (used in tests). */
+  clearMemory(): void {
+    this.context.conversationHistory = [];
+    this.context.currentIntent = undefined;
+    this.context.state = "idle";
+  }
+
   // ── Helpers ──────────────────────────────────────────────────────
 
   private addToHistory(role: Message["role"], content: string): void {

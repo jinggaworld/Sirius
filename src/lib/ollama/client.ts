@@ -1,4 +1,5 @@
-import { Ollama } from "ollama";
+// Use the browser entry to avoid pulling node:fs into client bundles
+import { Ollama } from "ollama/browser";
 import { OLLAMA_CONFIG } from "./config";
 
 export interface GenerateOptions {
