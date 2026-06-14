@@ -2,6 +2,7 @@ import { ConnectWallet } from "@/components/wallet/ConnectWallet";
 import { SmartAccountDashboard } from "@/components/smart-account/SmartAccountDashboard";
 import { PermissionGrant } from "@/components/delegation/PermissionGrant";
 import { PermissionStatus } from "@/components/delegation/PermissionStatus";
+import { GasSponsorshipStatus } from "@/components/payment/GasSponsorshipStatus";
 
 export default function Home() {
   return (
@@ -25,6 +26,7 @@ export default function Home() {
           <SmartAccountDashboard />
           <PermissionGrant />
           <PermissionStatus />
+          <GasSponsorshipStatus />
         </aside>
 
         {/* Chat area placeholder */}
