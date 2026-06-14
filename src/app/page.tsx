@@ -3,6 +3,7 @@ import { SmartAccountDashboard } from "@/components/smart-account/SmartAccountDa
 import { PermissionGrant } from "@/components/delegation/PermissionGrant";
 import { PermissionStatus } from "@/components/delegation/PermissionStatus";
 import { GasSponsorshipStatus } from "@/components/payment/GasSponsorshipStatus";
+import { OllamaStatus } from "@/components/ollama/OllamaStatus";
 
 export default function Home() {
   return (
@@ -27,6 +28,7 @@ export default function Home() {
           <PermissionGrant />
           <PermissionStatus />
           <GasSponsorshipStatus />
+          <OllamaStatus />
         </aside>
 
         {/* Chat area placeholder */}
