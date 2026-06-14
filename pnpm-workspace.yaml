@@ -2,3 +2,5 @@ allowBuilds:
   sharp: true
   unrs-resolver: true
   esbuild: true
+  keccak: set this to true or false
+  secp256k1: set this to true or false

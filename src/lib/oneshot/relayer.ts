@@ -5,28 +5,58 @@ import { getRelayerUrl } from "./config";
 // ── Types ──────────────────────────────────────────────────────────
 
 export interface FeeData {
+  chainId: string;
+  token: {
+    address: Address;
+    decimals: number;
+    symbol: string;
+    name: string;
+  };
+  rate: number;
+  minFee: string;
+  expiry: number;
   gasPrice: string;
-  sponsorshipFee: string;
-  estimatedTotalGas: string;
-  currency: "USDC" | "ETH";
+  feeCollector: Address;
+  targetAddress: Address;
+  context: string;
 }
 
 export interface TransactionParams {
   chainId: number;
-  context: string; // EIP-7710 delegation context
-  transaction: {
-    to: Address;
-    data: Hex;
-    value?: string;
+  payment?: {
+    type: "token" | "sponsored";
+    address?: Address;
   };
+  to: Address;
+  data: Hex;
+  value?: string;
+  taskId?: string;
 }
 
 export interface TransactionStatus {
-  status: "pending" | "confirmed" | "failed";
-  transactionHash: `0x${string}` | null;
-  blockNumber: number | null;
+  id: string;
+  chainId: string;
+  createdAt: number;
+  /** Numeric status: 200 = confirmed, others = failed */
+  status: number;
+  receipt?: {
+    blockHash?: string;
+    blockNumber?: string;
+    gasUsed?: string;
+    transactionHash?: `0x${string}`;
+  };
   error?: string;
 }
+
+// ── Constants ──────────────────────────────────────────────────────
+
+/** USDC address on Sepolia */
+const USDC_BASE = "0xb8e57c52bb01054561f01b9cad0bccac71379f84";
+
+/** Status codes from 1Shot API */
+const STATUS_CONFIRMED = 200;
+const STATUS_PENDING = 201;
+const STATUS_FAILED = 500;
 
 // ── Client ─────────────────────────────────────────────────────────
 
@@ -35,7 +65,7 @@ class OneShotRelayer {
 
   constructor(url?: string) {
     this.baseUrl =
-      url ?? process.env.ONESHOT_RELAYER_URL ?? getRelayerUrl(8453);
+      url ?? process.env.ONESHOT_RELAYER_URL ?? getRelayerUrl(11155111);
   }
 
   // ── Fee data ─────────────────────────────────────────────────────
@@ -48,14 +78,19 @@ class OneShotRelayer {
         jsonrpc: "2.0",
         id: 1,
         method: "relayer_getFeeData",
-        params: [{ chainId }],
+        params: [
+          {
+            chainId: String(chainId),
+            token: USDC_BASE,
+          },
+        ],
       }),
     });
 
     if (!response.ok) {
       throw new OneShotError(
         `Fee data request failed: ${response.status}`,
-        "NETWORK_ERROR"
+        "NETWORK_ERROR",
       );
     }
 
@@ -64,7 +99,7 @@ class OneShotRelayer {
     if (json.error) {
       throw new OneShotError(
         json.error.message ?? "Fee data unavailable",
-        String(json.error.code ?? "UNKNOWN")
+        String(json.error.code ?? "UNKNOWN"),
       );
     }
 
@@ -80,8 +115,18 @@ class OneShotRelayer {
       body: JSON.stringify({
         jsonrpc: "2.0",
         id: 1,
-        method: "relayer_send7710Transaction",
-        params: [params],
+        method: "relayer_sendTransaction",
+        params: [
+          {
+            chainId: String(params.chainId),
+            payment: params.payment ?? {
+              type: "sponsored",
+            },
+            to: params.to,
+            data: params.data,
+            ...(params.value && { value: params.value }),
+          },
+        ],
       }),
     });
 
@@ -90,7 +135,7 @@ class OneShotRelayer {
     if (json.error) {
       throw new OneShotError(
         json.error.message ?? "Transaction submission failed",
-        String(json.error.code ?? "SUBMIT_FAILED")
+        String(json.error.code ?? "SUBMIT_FAILED"),
       );
     }
 
@@ -107,7 +152,7 @@ class OneShotRelayer {
         jsonrpc: "2.0",
         id: 1,
         method: "relayer_getStatus",
-        params: [{ identifier: txIdentifier }],
+        params: [{ id: txIdentifier, logs: true }],
       }),
     });
 
@@ -116,7 +161,7 @@ class OneShotRelayer {
     if (json.error) {
       throw new OneShotError(
         json.error.message ?? "Status check failed",
-        String(json.error.code ?? "STATUS_FAILED")
+        String(json.error.code ?? "STATUS_FAILED"),
       );
     }
 
@@ -128,6 +173,11 @@ class OneShotRelayer {
   /**
    * Poll until the transaction is confirmed or the timeout is reached.
    *
+   * The 1Shot API returns numeric status codes:
+   * - 200 = confirmed
+   * - 201 = pending
+   * - 500 = failed
+   *
    * @param txIdentifier – Identifier returned by `sendTransaction`.
    * @param maxWaitMs    – Maximum time to wait in ms (default 60 s).
    * @param pollIntervalMs – Time between polls in ms (default 2 s).
@@ -135,14 +185,18 @@ class OneShotRelayer {
   async waitForTransaction(
     txIdentifier: string,
     maxWaitMs: number = 60_000,
-    pollIntervalMs: number = 2_000
+    pollIntervalMs: number = 2_000,
   ): Promise<TransactionStatus> {
     const deadline = Date.now() + maxWaitMs;
 
     while (Date.now() < deadline) {
       const status = await this.getStatus(txIdentifier);
 
-      if (status.status === "confirmed" || status.status === "failed") {
+      if (status.status === STATUS_CONFIRMED) {
+        return status;
+      }
+
+      if (status.status === STATUS_FAILED) {
         return status;
       }
 

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { relayer } from "@/lib/oneshot/relayer";
-import { venice } from "@/lib/venice/client";
+import { AIServer } from "@/lib/ai/server";
 import { getActivePermission, updateRemainingBudget } from "@/lib/delegation/storage";
 import { encodeBookingCalldata } from "@/lib/abi/booking-encoder";
 import { checkRateLimit, getRateLimitKey } from "@/lib/security/rate-limiter";
@@ -11,13 +11,15 @@ import {
 } from "@/lib/security/input-sanitizer";
 import { monitoring } from "@/lib/monitoring";
 
+const ai = new AIServer();
+
 /**
  * POST /api/booking/create
  *
  * Complete booking flow:
  * 1. Rate-limit check
  * 2. Verify active delegation & budget
- * 3. Verify booking legitimacy via Venice AI web search
+ * 3. Verify booking legitimacy via AI web search
  * 4. Encode booking calldata (shared encoder)
  * 5. Submit via 1Shot relayer (EIP-7710 gas sponsorship)
  * 6. Deduct from delegation budget on confirmation
@@ -92,9 +94,9 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // 3. Verify booking via Venice AI web search (informational, non-critical)
+    // 3. Verify booking via AI web search (informational, non-critical)
     try {
-      await venice.chat(
+      await ai.chat(
         [
           {
             role: "system",
@@ -110,7 +112,7 @@ export async function POST(request: NextRequest) {
       );
     } catch {
       // Non-critical – proceed even if verification fails
-      console.warn("[Booking] Venice verification skipped");
+      console.warn("[Booking] AI verification skipped");
     }
 
     // 4. Encode booking calldata via shared encoder
@@ -123,19 +125,18 @@ export async function POST(request: NextRequest) {
 
     // 5. Submit via 1Shot relayer
     const txIdentifier = await relayer.sendTransaction({
-      chainId: 8453, // Base
-      context: permission.context,
-      transaction: {
-        to: (process.env.NEXT_PUBLIC_BOOKING_CONTRACT ??
-          "0x0000000000000000000000000000000000000000") as `0x${string}`,
-        data: bookingData,
-      },
+      chainId: 11155111, // Sepolia
+      to: (process.env.NEXT_PUBLIC_BOOKING_CONTRACT ??
+        "0x0000000000000000000000000000000000000000") as `0x${string}`,
+      data: bookingData,
     });
 
     // 6. Wait for confirmation
     const receipt = await relayer.waitForTransaction(txIdentifier);
+    const isConfirmed = receipt.status === 200;
+    const txHash = receipt.receipt?.transactionHash ?? null;
 
-    if (receipt.status === "confirmed") {
+    if (isConfirmed) {
       // Deduct from delegation budget
       updateRemainingBudget(permission.context, amountWei);
 
@@ -146,13 +147,13 @@ export async function POST(request: NextRequest) {
         details: {
           hotelId,
           amount,
-          transactionHash: receipt.transactionHash,
+          transactionHash: txHash,
         },
       });
 
       return NextResponse.json({
         success: true,
-        transactionHash: receipt.transactionHash,
+        transactionHash: txHash,
         remainingBudget: (BigInt(permission.remainingBudget) - amountWei).toString(),
       });
     }

@@ -1,4 +1,4 @@
-import { venice } from "./client";
+import { aiChat } from "./client-proxy";
 
 export interface BookingVerification {
   isLegitimate: boolean;
@@ -8,14 +8,14 @@ export interface BookingVerification {
 }
 
 /**
- * Use Venice AI with web search to verify a hotel booking option.
- * Checks reviews, scam indicators, price reasonableness, etc.
+ * Use AI (Groq + Tavily web search) to verify a hotel booking option.
+ * Routes through the server-side proxy to keep API keys secure.
  */
 export async function verifyBooking(
   hotelName: string,
-  website: string
+  website: string,
 ): Promise<BookingVerification> {
-  const response = await venice.chat(
+  const response = await aiChat(
     [
       {
         role: "system",
@@ -43,7 +43,7 @@ Website/Business: ${website}
 Search the web for reviews, complaints, and legitimacy indicators.`,
       },
     ],
-    { enableWebSearch: true, temperature: 0.2 }
+    { enableWebSearch: true, temperature: 0.2 },
   );
 
   try {

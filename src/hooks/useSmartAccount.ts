@@ -3,7 +3,6 @@
 import { useAccount, useWalletClient } from "wagmi";
 import { useQuery } from "@tanstack/react-query";
 import { initializeSmartAccount } from "@/lib/smart-account/setup";
-import { type Account } from "viem";
 
 export function useSmartAccount() {
   const { address, isConnected: isEoaConnected } = useAccount();
@@ -18,12 +17,8 @@ export function useSmartAccount() {
     queryFn: async () => {
       if (!address || !walletClient?.account) return null;
 
-      // Extract the account from the wallet client
-      const signer = walletClient.account as unknown as Pick<
-        Account,
-        "address" | "signMessage" | "signTypedData"
-      >;
-      return initializeSmartAccount(address, signer);
+      // Pass the full walletClient — setup.ts creates a signer wrapper
+      return initializeSmartAccount(address, walletClient as any);
     },
     enabled: !!address && !!walletClient?.account,
     staleTime: 30_000,

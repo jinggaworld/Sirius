@@ -1,6 +1,7 @@
-import { relayer, type TransactionStatus } from "./relayer";
+import { relayer } from "./relayer";
+import type { TransactionStatus } from "./relayer";
 import { type Address } from "viem";
-import { base } from "viem/chains";
+import { sepolia } from "viem/chains";
 import {
   getActivePermission,
   getPermissionByContext,
@@ -45,23 +46,19 @@ export async function payForBooking(
 
   // ── Fee estimate (fire-and-forget, informational only) ───────────
   relayer
-    .getFeeData(base.id)
+    .getFeeData(sepolia.id)
     .then((fd) =>
       console.log(
-        `[1Shot] Estimated gas: ${fd.estimatedTotalGas} ${fd.currency}`
+        `[1Shot] Gas price: ${(BigInt(fd.gasPrice) / 10n ** 9n).toString()} Gwei, min fee: $${fd.minFee}`
       )
     )
     .catch(() => {});
 
   // ── Submit via relayer ───────────────────────────────────────────
   const txIdentifier = await relayer.sendTransaction({
-    chainId: base.id,
-    context: permission.context,
-    transaction: {
-      to: params.hotelContract,
-      data: params.bookingData as `0x${string}`,
-      value: "0",
-    },
+    chainId: sepolia.id,
+    to: params.hotelContract,
+    data: params.bookingData as `0x${string}`,
   });
 
   console.log(`[1Shot] Transaction submitted: ${txIdentifier}`);
@@ -69,16 +66,17 @@ export async function payForBooking(
   // ── Wait for confirmation ────────────────────────────────────────
   const receipt = await relayer.waitForTransaction(txIdentifier);
 
-  if (receipt.status === "confirmed") {
+  const isConfirmed = receipt.status === 200;
+
+  if (isConfirmed) {
     // Deduct from delegation budget
     updateRemainingBudget(permission.context, amount);
 
-    // Read fresh budget from storage
     const updated = getPermissionByContext(permission.context);
 
     return {
       success: true,
-      transactionHash: receipt.transactionHash,
+      transactionHash: receipt.receipt?.transactionHash ?? null,
       remainingBudget: updated?.remainingBudget ?? "0",
       receipt,
     };
@@ -86,7 +84,7 @@ export async function payForBooking(
 
   return {
     success: false,
-    transactionHash: receipt.transactionHash,
+    transactionHash: receipt.receipt?.transactionHash ?? null,
     remainingBudget: permission.remainingBudget,
     receipt,
   };

@@ -1,6 +1,6 @@
 import { relayer, type TransactionStatus } from "./relayer";
 import { type Address, type Hex } from "viem";
-import { base } from "viem/chains";
+import { sepolia } from "viem/chains";
 
 export interface AgentActionParams {
   /** EIP-7710 delegation context */
@@ -28,12 +28,9 @@ export async function executeAgentAction(
 
   // Submit via relayer
   const txId = await relayer.sendTransaction({
-    chainId: base.id,
-    context: params.context,
-    transaction: {
-      to: params.to,
-      data: params.data,
-    },
+    chainId: sepolia.id,
+    to: params.to,
+    data: params.data,
   });
 
   console.log(`[Agent] TX submitted: ${txId}`);
@@ -41,13 +38,15 @@ export async function executeAgentAction(
   // Wait for confirmation
   const receipt = await relayer.waitForTransaction(txId);
 
-  if (receipt.status === "confirmed") {
+  const isConfirmed = receipt.status === 200;
+
+  if (isConfirmed) {
     console.log(
-      `[Agent] ✅ ${params.description} – TX: ${receipt.transactionHash}`
+      `[Agent] ✅ ${params.description} – TX: ${receipt.receipt?.transactionHash}`,
     );
   } else {
     console.error(
-      `[Agent] ❌ ${params.description} failed: ${receipt.error ?? "Unknown"}`
+      `[Agent] ❌ ${params.description} failed: ${receipt.error ?? "Unknown"}`,
     );
   }
 

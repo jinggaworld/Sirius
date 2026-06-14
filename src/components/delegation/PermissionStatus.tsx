@@ -11,7 +11,6 @@ function formatBudget(raw: string): string {
 export function PermissionStatus() {
   const [permission, setPermission] = useState<StoredPermission | null>(null);
 
-  // Re-read on mount and every 10 s so budget updates are reflected
   useEffect(() => {
     const read = () => setPermission(getActivePermission());
     read();
@@ -27,8 +26,10 @@ export function PermissionStatus() {
 
   if (!permission) {
     return (
-      <div className="rounded-xl border bg-amber-50 p-3 text-xs text-amber-800 dark:bg-amber-950 dark:text-amber-200">
-        ⚠️ No active permissions. Authorise the agent above to start booking.
+      <div className="rounded-xl border border-amber-500/20 bg-amber-500/10 p-3">
+        <p className="text-xs text-amber-400/80">
+          ⚠️ No active permissions. Authorize above to start booking.
+        </p>
       </div>
     );
   }
@@ -44,37 +45,36 @@ export function PermissionStatus() {
   );
 
   return (
-    <div className="rounded-xl border bg-card p-4 space-y-3">
+    <div className="rounded-xl border border-white/10 bg-[#0c0d14]/80 backdrop-blur-sm p-4 space-y-3 card-hover">
       <div className="flex items-center justify-between">
-        <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+        <h3 className="text-[10px] font-semibold uppercase tracking-[0.2em] text-white/40">
           Permission
         </h3>
         <button
           onClick={handleRevoke}
-          className="text-xs text-red-500 hover:text-red-700 transition-colors"
+          className="text-[10px] text-red-400 hover:text-red-300 transition-colors uppercase tracking-wider"
         >
           Revoke
         </button>
       </div>
 
-      <div className="space-y-1 text-sm">
-        <p className="flex justify-between">
-          <span className="text-muted-foreground">Budget</span>
-          <span className="font-medium">
+      <div className="space-y-2 text-sm">
+        <p className="flex justify-between text-xs">
+          <span className="text-white/40">Budget</span>
+          <span className="font-medium text-white/80">
             ${formatBudget(permission.remainingBudget)} / $
             {formatBudget(permission.spendingLimit)} USDC
           </span>
         </p>
 
-        {/* Progress bar */}
-        <div className="h-2 w-full overflow-hidden rounded-full bg-gray-200 dark:bg-gray-700">
+        <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
           <div
-            className="h-full rounded-full bg-indigo-600 transition-all duration-500"
+            className="h-full rounded-full bg-[#6366f1] transition-all duration-500"
             style={{ width: `${Math.min(100, Number(pctUsed))}%` }}
           />
         </div>
 
-        <p className="flex justify-between text-xs text-muted-foreground">
+        <p className="flex justify-between text-[10px] text-white/40">
           <span>{pctUsed}% used</span>
           <span>{expiresIn > 0 ? `${expiresIn}d remaining` : "Expiring today"}</span>
         </p>

@@ -1,11 +1,11 @@
 export const ONESHOT_CONFIG = {
   mainnet: {
     url: "https://relayer.1shotapi.com/relayers",
-    chainId: 8453, // Base
+    chainId: 11155111, // Ethereum Sepolia
   },
   testnet: {
     url: "https://relayer.testnet.1shotapi.com/relayers",
-    chainId: 84532, // Base Sepolia
+    chainId: 11155111, // Ethereum Sepolia
   },
   pricing: {
     flatFee: 0.01, // $0.01 for small tx

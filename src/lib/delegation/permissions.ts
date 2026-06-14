@@ -35,8 +35,8 @@ export interface StoredPermission {
 
 // ── Constants ──────────────────────────────────────────────────────
 
-/** Base mainnet USDC address */
-export const USDC_BASE = "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913" as Address;
+/** Sepolia MockUSDC address (deployed for hackathon) */
+export const USDC_BASE = "0xb8e57c52bb01054561f01b9cad0bccac71379f84" as Address;
 
 /** 1000 USDC (6 decimals = 1_000_000_000) */
 export const DEFAULT_SPENDING_LIMIT = "1000000000";

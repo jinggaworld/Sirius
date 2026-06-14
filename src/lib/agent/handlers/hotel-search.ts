@@ -1,4 +1,4 @@
-import { researchHotels } from "@/lib/venice/agent-functions";
+import { researchHotels } from "@/lib/ai/agent-functions";
 import type { ActionTracker, AgentAction } from "../actions";
 import type { ParsingResult } from "@/lib/ollama/pipeline";
 

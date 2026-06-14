@@ -5,7 +5,7 @@ import { getCachedIntent, setCachedIntent } from "./cache";
 export interface ParsingResult {
   intent: ParsedIntent;
   entitiesDetailed: Record<string, unknown>;
-  requiresVeniceResearch: boolean;
+  requiresWebSearch: boolean;
 }
 
 /**
@@ -15,7 +15,7 @@ export interface ParsingResult {
  *    and extract basic entities (destination, budget, dates).
  * 2. **Detailed entity extraction** – If confidence > 0.7, a second call
  *    digs deeper (guests, rooms, specific hotel).
- * 3. **Route decision** – Research-heavy intents are forwarded to Venice AI.
+ * 3. **Route decision** – Research-heavy intents are forwarded to AI with web search.
  */
 export async function parseUserInput(
   userInput: string
@@ -33,8 +33,8 @@ export async function parseUserInput(
     intent.entities = { ...intent.entities, ...detailed };
   }
 
-  // ── Stage 3: Decide whether Venice AI research is needed ─────────
-  const requiresVeniceResearch = (
+  // ── Stage 3: Decide whether web search is needed ────────────────
+  const requiresWebSearch = (
     [
       "search_hotel",
       "research_destination",
@@ -45,7 +45,7 @@ export async function parseUserInput(
   const result: ParsingResult = {
     intent,
     entitiesDetailed: intent.entities as Record<string, unknown>,
-    requiresVeniceResearch,
+    requiresWebSearch,
   };
 
   // Cache for fast repeat queries

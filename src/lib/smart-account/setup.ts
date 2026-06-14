@@ -6,43 +6,65 @@ import {
   createPublicClient,
   http,
   type Address,
-  type Account,
+  type WalletClient,
 } from "viem";
-import { base, baseSepolia } from "viem/chains";
+import { sepolia } from "viem/chains";
 
 /**
  * Get a public client for the given chain ID.
- * Falls back to Base mainnet if chainId is not recognised.
+ * Defaults to Sepolia testnet.
  */
 function getPublicClient(chainId?: number) {
-  const chain = chainId === baseSepolia.id ? baseSepolia : base;
+  const chain = chainId === sepolia.id ? sepolia : sepolia;
   return createPublicClient({ chain, transport: http() });
 }
 
 /**
- * Initialize a MetaMask Smart Account from a user's EOA signer.
+ * Initialize a MetaMask Smart Account from a user's EOA.
  *
- * @param signerAddress - The EOA address that will own the smart account
- * @param signer        - viem Account object (typically wagmi WalletClient.account)
- * @param chainId       - Optional chain ID (defaults to Base mainnet)
+ * In wagmi v3, `walletClient.account` doesn't have `signMessage`/`signTypedData`
+ * methods — signing is done through the `walletClient` itself.
+ * This function creates a signer wrapper that delegates to the wallet client.
+ *
+ * @param address      - The EOA address
+ * @param walletClient - The wagmi WalletClient (from `useWalletClient()`)
+ * @param chainId      - Optional chain ID (defaults to Sepolia)
  */
 export async function initializeSmartAccount(
-  signerAddress: Address,
-  signer: Pick<Account, "address" | "signMessage" | "signTypedData">,
-  chainId?: number
+  address: Address,
+  walletClient: WalletClient,
+  chainId?: number,
 ) {
   const publicClient = getPublicClient(chainId);
+
+  // Create a signer that delegates signing to the wallet client.
+  // This is needed because wagmi v3's walletClient.account doesn't
+  // expose signMessage/signTypedData directly.
+  const signer = {
+    address,
+    signMessage: async ({ message }: { message: any }) => {
+      const sig = await walletClient.signMessage({
+        account: walletClient.account!,
+        message: message as any,
+      });
+      return sig;
+    },
+    signTypedData: async (params: any) => {
+      const sig = await walletClient.signTypedData({
+        account: walletClient.account!,
+        ...params,
+      });
+      return sig;
+    },
+  };
 
   // viem version mismatch between project and smart-accounts-kit
   // uses two slightly different viem copies – cast to bridge them
   const smartAccount = await toMetaMaskSmartAccount({
     client: publicClient as any,
     implementation: Implementation.Hybrid,
-    // Type assertion with 'as any[]' because the Smart Account Kit's deployParams
-    // type varies across viem versions and would require per-version casts otherwise.
-    // The runtime values are all empty arrays and a valid owner address.
     deployParams: [
-      signerAddress, // owner
+      address,       // owner
       [] as any[],   // initial modules
       [] as any[],   // initial guardians
       [] as any[],   // initial delegations

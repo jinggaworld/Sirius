@@ -1,5 +1,5 @@
 /**
- * System prompt for Venice AI to research hotel options.
+ * System prompt for AI to research hotel options.
  * Designed to return structured JSON output.
  */
 export const TRAVEL_RESEARCH_SYSTEM_PROMPT = `You are an expert travel research assistant. Your role is to:
@@ -11,7 +11,7 @@ export const TRAVEL_RESEARCH_SYSTEM_PROMPT = `You are an expert travel research 
 5. Always include: price in USD, rating out of 10, key amenities, location notes
 
 When researching:
-- Use web search for real-time pricing and availability
+- Use web search results for real-time pricing and availability
 - Cross-reference multiple sources
 - Verify hotel legitimacy
 - Consider seasonal pricing variations
@@ -36,7 +36,7 @@ Output format:
 }`;
 
 /**
- * System prompt for Venice AI to plan a day-by-day itinerary.
+ * System prompt for AI to plan a day-by-day itinerary.
  */
 export const ITINERARY_SYSTEM_PROMPT = `You are an expert itinerary planner. Given travel dates, destination, and budget constraints:
 

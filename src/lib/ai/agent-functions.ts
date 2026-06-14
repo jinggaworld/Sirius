@@ -1,4 +1,4 @@
-import { venice } from "./client";
+import { aiChat } from "./client-proxy";
 import {
   TRAVEL_RESEARCH_SYSTEM_PROMPT,
   ITINERARY_SYSTEM_PROMPT,
@@ -29,12 +29,13 @@ export interface ResearchResult {
 }
 
 /**
- * Use Venice AI with web search to find hotel options.
+ * Use AI (Groq + Tavily web search) to find hotel options.
+ * Routes through the server-side proxy to keep API keys secure.
  */
 export async function researchHotels(
-  query: ResearchQuery
+  query: ResearchQuery,
 ): Promise<ResearchResult> {
-  const response = await venice.chat(
+  const response = await aiChat(
     [
       { role: "system", content: TRAVEL_RESEARCH_SYSTEM_PROMPT },
       {
@@ -51,22 +52,21 @@ Please search the web for current prices and availability. Return structured rec
     {
       enableWebSearch: true,
       temperature: 0.3,
-      model: "kimi-k2-6",
-    }
+    },
   );
 
   return extractJsonFromResponse<ResearchResult>(response.content);
 }
 
 /**
- * Use Venice AI with web search to plan an itinerary.
+ * Use AI (Groq + Tavily) to plan an itinerary.
  */
 export async function planItinerary(
   destination: string,
   duration: number,
-  budget: string
+  budget: string,
 ): Promise<Record<string, unknown>> {
-  const response = await venice.chat(
+  const response = await aiChat(
     [
       { role: "system", content: ITINERARY_SYSTEM_PROMPT },
       {
@@ -78,14 +78,14 @@ Research current attractions, restaurant recommendations, and activities.`,
     {
       enableWebSearch: true,
       temperature: 0.5,
-    }
+    },
   );
 
   return extractJsonFromResponse<Record<string, unknown>>(response.content);
 }
 
 /**
- * Attempt to extract a JSON object from a Venice response.
+ * Attempt to extract a JSON object from an AI response.
  * Falls back to wrapping the raw text in `{ raw: content }`.
  */
 function extractJsonFromResponse<T>(content: string): T {
